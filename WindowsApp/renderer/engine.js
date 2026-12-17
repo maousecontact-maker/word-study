@@ -64,7 +64,7 @@ class StudyEngine {
 
   // MARK: - 회차 진행
 
-  /** 틀린 게 있으면 틀린 것만 다시, 오답을 다 맞혔으면 전체 시험 */
+  /** 틀린 게 있으면 틀린 것만 다시, 오답을 다 맞혔으면 원할 때 볼 수 있는 전체 시험 */
   get nextStep() {
     if (this.wrongWords.length) {
       return { kind: 'retryWrong', count: this.wrongWords.length, round: this.round + 1 };
@@ -160,8 +160,8 @@ class StudyEngine {
       Store.recordTestResult(this.#deck, this.correctCount, this.questions.length, this.#mode);
     }
     this.#isRoundRecorded = true;
-    // 더 할 게 없으면 이어서 하기 기록 삭제
-    if (this.nextStep == null) {
+    // 틀린 게 없으면 이어서 하기 기록 삭제 (전체 시험은 볼지 말지 고를 수 있는 선택)
+    if (!this.wrongWords.length) {
       this.#clearProgress();
     } else {
       this.#saveProgress(false);

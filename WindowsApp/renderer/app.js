@@ -51,9 +51,16 @@ const Speaker = {
   hasWarnedNoVoice: false,
 
   pickVoice() {
-    const english = speechSynthesis.getVoices().filter((v) => v.lang.replace('_', '-').startsWith('en'));
+    // 맥에는 Albert, Bubbles 같은 장난용 음성이 섞여 있어서 빼고, 보통 음성을 먼저 고릅니다.
+    const novelty = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Wobble|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Zarvox|Deranged|Hysterical|Pipe Organ|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Fred|Junior|Kathy|Ralph)\b/;
+    const english = speechSynthesis
+      .getVoices()
+      .filter((v) => v.lang.replace('_', '-').startsWith('en') && !novelty.test(v.name));
+    const preferred = ['Microsoft', 'Samantha', 'Alex', 'Ava', 'Allison', 'Susan', 'Tom'];
+    const usLocal = english.filter((v) => v.lang.replace('_', '-') === 'en-US' && v.localService);
     this.voice =
-      english.find((v) => v.lang.replace('_', '-') === 'en-US' && v.localService) ??
+      preferred.map((name) => usLocal.find((v) => v.name.startsWith(name))).find(Boolean) ??
+      usLocal[0] ??
       english.find((v) => v.localService) ??
       english[0] ??
       null;
@@ -1030,7 +1037,7 @@ const AUTO_START_SECONDS = 5;
 /**
  * 한 회차가 끝났을 때의 결과 화면.
  * 틀린 단어 다시 풀기는 몇 초 뒤 자동으로 시작하고,
- * 전체 시험은 마음의 준비를 할 수 있도록 버튼을 직접 눌러야 시작합니다.
+ * 오답을 다 맞힌 뒤 전체 시험은 선택이라, 볼지 그만할지 직접 고릅니다.
  */
 function roundResult(screen) {
   const { engine, ui } = screen;
@@ -1092,8 +1099,11 @@ function roundResult(screen) {
       ]
     : h('div', { class: 'start-test' },
         h('div', { class: 'row-title' }, '오답을 모두 맞혔어요!'),
-        h('div', { class: 'secondary' }, `준비되면 단어장의 모든 단어(${step.count}개)로 시험을 봐요. 95% 이상 맞히면 통과예요.`),
-        h('button', { class: 'button primary large', onClick: goNext }, `☑ 전체 시험 시작 (단어 ${step.count}개)`),
+        h('div', { class: 'secondary' }, `원하면 단어장의 모든 단어(${step.count}개)로 전체 시험도 볼 수 있어요. 95% 이상 맞히면 통과예요.`),
+        h('div', { class: 'button-row' },
+          h('button', { class: 'button primary large', onClick: goNext }, `☑ 전체 시험 보기 (단어 ${step.count}개)`),
+          h('button', { class: 'button large', onClick: pop }, '여기서 끝내기'),
+        ),
       ));
 
   return h('div', { class: 'result' },
